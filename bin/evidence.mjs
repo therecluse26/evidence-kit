@@ -624,7 +624,7 @@ const commands = {
         done.push(`wrote ${rel}`);
       }
     }
-    if (values["with-agent"]) done.push("evidence-agent.yml needs the ANTHROPIC_API_KEY and EVIDENCE_GH_TOKEN secrets (see its header)");
+    if (values["with-agent"]) done.push("evidence-agent.yml needs the EVIDENCE_GH_TOKEN secret, plus CLAUDE_CODE_OAUTH_TOKEN (a Claude subscription) or ANTHROPIC_API_KEY (API billing); see its header");
     if (!fs.existsSync(path.join(root, "CLAUDE.md"))) done.push("Claude Code reads CLAUDE.md, not AGENTS.md: if you add a CLAUDE.md, put `@AGENTS.md` in it");
     out(done.map((d) => `- ${d}`).join("\n"));
   },

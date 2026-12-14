@@ -235,3 +235,24 @@ test("init leaves an unparseable .claude/settings.json alone and creates AGENTS.
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("the agent workflow passes Claude Code exactly one credential", () => {
+  const yml = fs.readFileSync(path.join(KIT, "templates", "workflows", "evidence-agent.yml"), "utf8");
+  const step = yml.slice(yml.indexOf("- name: Record and post evidence"));
+  const lines = step.slice(step.indexOf("run: |") + "run: |".length).split("\n").slice(1);
+  const script = lines.slice(0, lines.findIndex((l) => l.includes("git config"))).map((l) => l.replace(/^ {10}/, "")).join("\n");
+  assert.match(script, /unset EVIDENCE_ANTHROPIC_API_KEY/);
+  const run = (secrets) => {
+    const env = { PATH: process.env.PATH, ANTHROPIC_AUTH_TOKEN: "stray-auth", ...secrets };
+    const r = spawnSync("bash", ["-e", "-c", `${script}\nenv | grep -E '^(ANTHROPIC|CLAUDE_CODE|EVIDENCE_ANTHROPIC)' | sort`], { env, encoding: "utf8" });
+    return { code: r.status, out: r.stdout.trim().split("\n").filter((l) => /=/.test(l)), all: r.stdout + r.stderr };
+  };
+  const oauth = { CLAUDE_CODE_OAUTH_TOKEN: "oauth-1", EVIDENCE_ANTHROPIC_API_KEY: "" };
+  const key = { CLAUDE_CODE_OAUTH_TOKEN: "", EVIDENCE_ANTHROPIC_API_KEY: "key-1" };
+  assert.deepEqual(run(oauth).out, ["CLAUDE_CODE_OAUTH_TOKEN=oauth-1"]);
+  assert.deepEqual(run({ ...oauth, EVIDENCE_ANTHROPIC_API_KEY: "key-1" }).out, ["CLAUDE_CODE_OAUTH_TOKEN=oauth-1"], "the subscription token wins");
+  assert.deepEqual(run(key).out, ["ANTHROPIC_API_KEY=key-1", "ANTHROPIC_AUTH_TOKEN=stray-auth"]);
+  const none = run({ CLAUDE_CODE_OAUTH_TOKEN: "", EVIDENCE_ANTHROPIC_API_KEY: "" });
+  assert.notEqual(none.code, 0);
+  assert.match(none.all, /::error::Add the CLAUDE_CODE_OAUTH_TOKEN or the ANTHROPIC_API_KEY secret/);
+});

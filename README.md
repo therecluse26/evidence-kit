@@ -127,9 +127,24 @@ export default async function flow(page, h) {
 
 `templates/workflows/evidence-agent.yml` (installed by `init --with-agent`) is
 an example job that runs Claude Code headless on each non-draft PR with this
-plugin, records the evidence and posts it. It needs two secrets:
+plugin, records the evidence and posts it. It needs two secrets.
 
-- `ANTHROPIC_API_KEY` for Claude Code.
+The first one signs in Claude Code. Set one of these:
+
+- `CLAUDE_CODE_OAUTH_TOKEN` uses a Claude subscription (Pro, Max, Ultra, Team
+  or Enterprise) in place of API billing. Make it with `claude setup-token` on
+  your own computer. It lasts one year. Runs share the plan's usage limits with
+  your own Claude Code use, so many PRs at once can use up a large part of the
+  weekly limit. The token belongs to the person who made it, so for a shared or
+  organization setup, use an API key.
+- `ANTHROPIC_API_KEY` from the Claude Console. Runs are billed at API prices.
+
+If both are set, the job uses the subscription token. It passes only one of
+them to Claude Code, because in a headless run an API key wins over a
+subscription token.
+
+The second secret is for posting:
+
 - `EVIDENCE_GH_TOKEN`, a personal access token used for posting. GitHub's
   attachment upload accepts OAuth logins and personal access tokens (classic
   or fine-grained) and rejects the Actions `GITHUB_TOKEN` and other GitHub App
